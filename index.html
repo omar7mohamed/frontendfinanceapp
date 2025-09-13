@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Personal Finance Dashboard</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <!-- Icons (Tabler Icons Webfont) -->
+    <link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" rel="stylesheet" />
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="styles.css" />
+
+    <!-- Charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  </head>
+  <body>
+    <div id="app" class="app">
+      <aside class="sidebar" id="sidebar">
+        <div class="brand">
+          <i class="ti ti-chart-pie"></i>
+          <span>FinDash</span>
+        </div>
+
+        <nav class="nav">
+          <button class="nav-item active" data-route="overview">
+            <i class="ti ti-home"></i>
+            <span>Overview</span>
+          </button>
+          <button class="nav-item" data-route="transactions">
+            <i class="ti ti-transfer"></i>
+            <span>Transactions</span>
+          </button>
+          
+          <button class="nav-item" data-route="accounts">
+            <i class="ti ti-building-bank"></i>
+            <span>Accounts</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <a href="https://www.chase.com" target="_blank" rel="noopener" class="quick-link">
+            <i class="ti ti-building-bank"></i>
+            <span>Chase</span>
+          </a>
+          <a href="https://www.vanguard.com" target="_blank" rel="noopener" class="quick-link">
+            <i class="ti ti-chart-line"></i>
+            <span>Vanguard</span>
+          </a>
+          <a href="https://www.paypal.com" target="_blank" rel="noopener" class="quick-link">
+            <i class="ti ti-brand-paypal"></i>
+            <span>PayPal</span>
+          </a>
+          <a href="https://dashboard.stripe.com" target="_blank" rel="noopener" class="quick-link">
+            <i class="ti ti-brand-stripe"></i>
+            <span>Stripe</span>
+          </a>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <button class="icon-btn hide-desktop" id="toggleSidebar" title="Toggle sidebar">
+            <i class="ti ti-layout-sidebar-right-collapse"></i>
+          </button>
+
+          <div class="topbar-search">
+            <i class="ti ti-search"></i>
+            <input id="globalSearch" type="search" placeholder="Search transactions, accounts..." />
+          </div>
+
+          <div class="topbar-actions">
+            <button class="icon-btn" id="themeToggle" title="Toggle theme">
+              <i class="ti ti-sun"></i>
+            </button>
+          </div>
+        </header>
+
+        <!-- ROUTES -->
+        <section id="route-overview" class="route visible">
+          <div class="grid stats">
+            <div class="card stat">
+              <div class="stat-label">Total Balance</div>
+              <div class="stat-value" id="stat-total-balance">$0.00</div>
+              <div class="stat-sub" id="stat-net-worth">Net worth</div>
+            </div>
+            <div class="card stat">
+              <div class="stat-label">Income</div>
+              <div class="stat-value" id="stat-income">$0.00</div>
+              <div class="stat-sub" id="stat-income-change">vs. last month</div>
+            </div>
+            <div class="card stat">
+              <div class="stat-label">Expenses</div>
+              <div class="stat-value" id="stat-expenses">$0.00</div>
+              <div class="stat-sub" id="stat-expense-change">vs. last month</div>
+            </div>
+            
+          </div>
+
+          <div class="grid charts">
+            <div class="card">
+              <div class="card-title"><i class="ti ti-chart-donut-3"></i> Spending by Category</div>
+              <canvas id="chart-spending"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <section id="route-transactions" class="route">
+          <div class="card">
+            <div class="card-title row">
+              <span><i class="ti ti-transfer"></i> Transactions</span>
+              <div class="row gap-sm">
+                <select id="filterType">
+                  <option value="all">All</option>
+                  <option value="income">Income</option>
+                  <option value="expense">Expense</option>
+                </select>
+                <select id="filterCategory"></select>
+                <button id="btnAddTransaction" class="btn primary">
+                  <i class="ti ti-plus"></i>
+                  Add Transaction
+                </button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="table" id="transactionsTable">
+                <thead>
+                  <tr>
+                    <th data-sort="date">Date <i class="ti ti-arrows-sort"></i></th>
+                    <th>Description</th>
+                    <th>Account</th>
+                    <th>Category</th>
+                    <th class="right" data-sort="amount">Amount <i class="ti ti-arrows-sort"></i></th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="route-accounts" class="route">
+          <div class="grid accounts" id="accountsGrid"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Modal: Add/Edit Transaction -->
+    <div class="modal" id="txModal" aria-hidden="true" role="dialog" aria-labelledby="txModalTitle">
+      <div class="modal-backdrop" data-close></div>
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <div id="txModalTitle" class="modal-title">
+            <i class="ti ti-plus"></i> Add Transaction
+          </div>
+          <button class="icon-btn" data-close>
+            <i class="ti ti-x"></i>
+          </button>
+        </div>
+        <form id="txForm" class="modal-body">
+          <input type="hidden" id="txId" />
+          <div class="form-row">
+            <label>Date<input type="date" id="txDate" required /></label>
+            <label>Type
+              <select id="txType" required>
+                <option value="expense">Expense</option>
+                <option value="income">Income</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-row">
+            <label>Description<input type="text" id="txDesc" required placeholder="e.g., Groceries at Walmart" /></label>
+          </div>
+          <div class="form-row">
+            <label>Account
+              <select id="txAccount" required></select>
+            </label>
+            <label>Category
+              <select id="txCategory" required></select>
+            </label>
+          </div>
+          <div class="form-row">
+            <label>Amount<input type="number" step="0.01" id="txAmount" required /></label>
+            <label>Tag<input type="text" id="txTag" placeholder="optional tag" /></label>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn" data-close>Cancel</button>
+            <button type="submit" class="btn primary">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+  </html>
+
+
